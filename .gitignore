@@ -1,0 +1,19 @@
+# Виртуальное окружение
+venv/
+.env
+
+# Кэш Python
+__pycache__/
+*.pyc
+
+# Служебные файлы
+.vs/
+.vscode/
+
+# База данных (если не хотите делиться данными)
+# prices.db
+
+# Логи
+*.log
+collect_log.txt
+seed_log.txt
