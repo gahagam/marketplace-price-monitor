@@ -76,8 +76,8 @@ PricePulse — это веб-приложение для отслеживани�
 ---
 
 ## Скриншоты
-![Главная страница](docs/screenshot-main.png)
-![График цены](docs/screenshot-chart.png)
+![Главная страница](docs/screenshot-main.jpg)
+![График цены](docs/screenshot-chart.jpg)
 
 ---
 ## Структура проекта
