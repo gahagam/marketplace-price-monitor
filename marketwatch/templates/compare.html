@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Сравнение товаров — PricePulse</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <script src="https://cdn.jsdelivr.net/npm/apexcharts"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Montserrat:wght@700;800&display=swap" rel="stylesheet">
+</head>
+<body>
+    <header class="header">
+        <a href="{{ url_for('index') }}" class="logo-link">
+            <div class="logo-icon-wrapper">
+                <img src="{{ url_for('static', filename='img/лупа.png') }}" alt="PricePulse" class="logo-icon">
+            </div>
+            <div class="logo-text-wrapper">
+                <span class="logo-text">PricePulse</span>
+                <span class="logo-slogan">сравнение цен</span>
+            </div>
+        </a>
+        <a href="{{ url_for('index') }}" class="back-link">← На главную</a>
+    </header>
+
+    <main>
+        <h2 style="color: #4c1d95; margin-bottom: 20px;">Сравнение выбранных товаров</h2>
+        
+        <div class="chart-container">
+            <div id="compareChart"></div>
+        </div>
+
+        <div class="stats-table-container" style="margin-top: 24px;">
+            <table class="stats-table">
+                <thead>
+                    <tr>
+                        <th>Товар</th>
+                        <th>Текущая цена</th>
+                        <th>Минимум</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in products %}
+                    <tr>
+                        <td>{{ item.product["name"] }}</td>
+                        <td style="color: #db2777; font-weight: 700;">
+                            {{ "%.0f"|format(item.prices[-1]) if item.prices else "—" }} ₽
+                        </td>
+                        <td>{{ "%.0f"|format(item.prices | min) if item.prices else "—" }} ₽</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </main>
+
+    <script>
+        const series = [
+            {% for item in products %}
+            {
+                name: "{{ item.product['name'] | replace('\"', '') }}",
+                data: {{ item.prices | tojson }}
+            },
+            {% endfor %}
+        ];
+
+        const categories = {{ all_dates | tojson }};
+
+        const options = {
+            chart: { type: 'line', height: 450, toolbar: { show: false }, fontFamily: 'Inter, sans-serif' },
+            series: series,
+            xaxis: { 
+                categories: categories, 
+                labels: { 
+                    style: { fontSize: '12px', colors: '#9d174d' },
+                    formatter: function(value) {
+                        if (!value) return '';
+                        const parts = value.split('-');
+                        if (parts.length === 3) {
+                            const months = ['янв', 'фев', 'мар', 'апр', 'мая', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'];
+                            return `${parseInt(parts[2])} ${months[parseInt(parts[1]) - 1]}`;
+                        }
+                        return value;
+                    }
+                }
+            },
+            yaxis: { title: { text: 'Цена (₽)' }, labels: { formatter: v => v.toFixed(0) } },
+            stroke: { curve: 'smooth', width: 3 },
+            colors: ['#ec4899', '#9333ea', '#059669', '#f59e0b', '#3b82f6'],
+            markers: { size: 4 },
+            tooltip: { y: { formatter: v => v.toFixed(0) + ' ₽' } },
+            legend: { position: 'bottom', fontFamily: 'Inter' },
+            grid: { borderColor: '#f1f5f9' }
+        };
+
+        new ApexCharts(document.querySelector('#compareChart'), options).render();
+    </script>
+</body>
+</html>

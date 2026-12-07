@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>PricePulse — Мониторинг цен</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Montserrat:wght@700;800&display=swap" rel="stylesheet">
+</head>
+<body>
+    <header class="header">
+        <a href="{{ url_for('index') }}" class="logo-link">
+            <div class="logo-icon-wrapper">
+                <img src="{{ url_for('static', filename='img/лупа.png') }}" alt="PricePulse" class="logo-icon">
+            </div>
+            <div class="logo-text-wrapper">
+                <span class="logo-text">PricePulse</span>
+                <span class="logo-slogan">чувствуй ритм цен</span>
+            </div>
+        </a>
+        <div class="header-links">
+            <a href="{{ url_for('developers') }}" class="header-link">О разработчиках</a>
+            <a href="{{ url_for('admin') }}" class="header-link admin-link">Вход для администратора</a>
+        </div>
+    </header>
+
+    <main>
+        <div class="controls-bar">
+            <form action="/add" method="POST" class="add-form">
+                <input type="url" name="url" placeholder="Вставьте ссылку на товар (Wildberries)..." required>
+                <button type="submit">Поиск</button>
+            </form>
+
+            <div class="sort-container">
+                <label for="sort-select">Сортировка:</label>
+                <select id="sort-select" class="sort-select" onchange="window.location.href = this.value;">
+                    <option value="{{ url_for('index', sort='newest', marketplace=current_marketplace) }}" {% if current_sort == 'newest' %}selected{% endif %}>Сначала новые</option>
+                    <option value="{{ url_for('index', sort='price_asc', marketplace=current_marketplace) }}" {% if current_sort == 'price_asc' %}selected{% endif %}>По возрастанию цены</option>
+                    <option value="{{ url_for('index', sort='price_desc', marketplace=current_marketplace) }}" {% if current_sort == 'price_desc' %}selected{% endif %}>По убыванию цены</option>
+                </select>
+            </div>
+
+            <div class="sort-container">
+                <label for="marketplace-select">Магазин:</label>
+                <select id="marketplace-select" class="sort-select" onchange="window.location.href = this.value;">
+                    <option value="{{ url_for('index', sort=current_sort, marketplace='all') }}" {% if current_marketplace == 'all' %}selected{% endif %}>Все</option>
+                    <option value="{{ url_for('index', sort=current_sort, marketplace='Wildberries') }}" {% if current_marketplace == 'Wildberries' %}selected{% endif %}>Wildberries</option>
+                    <option value="{{ url_for('index', sort=current_sort, marketplace='Ozon') }}" {% if current_marketplace == 'Ozon' %}selected{% endif %}>Ozon</option>
+                </select>
+            </div>
+            
+            <button type="button" class="btn-compare" onclick="compareSelected()">Сравнить выбранные</button>
+        </div>
+
+        {% if products %}
+        <div class="grid">
+            {% for p in products %}
+            <div class="card">
+                <!-- ЧЕКБОКС ДЛЯ СРАВНЕНИЯ -->
+                <label class="compare-checkbox">
+                    <input type="checkbox" class="compare-item" value="{{ p['id'] }}">
+                </label>
+
+                <a href="{{ url_for('product', pid=p['id']) }}" class="card-link-wrapper">
+                    {% if p["image_url"] %}
+                    <img src="{{ p['image_url'] }}" alt="{{ p['name'] }}" class="product-image">
+                    {% else %}
+                    <div class="product-image no-image">Нет фото</div>
+                    {% endif %}
+
+                    <div class="card-marketplace">{{ p["marketplace"] }}</div>
+                    <h3 class="card-title">{{ p["name"] }}</h3>
+
+                    <div class="card-price">
+                        {% if p["last_price"] and p["last_price"] > 0 %}
+                        {{ "%.0f"|format(p["last_price"]) }} <span>₽</span>
+
+                        {% if p["prev_price"] and p["prev_price"] > 0 and p["last_price"] != p["prev_price"] %}
+                        {% set diff = p["last_price"] - p["prev_price"] %}
+                        {% set percent = (diff / p["prev_price"] * 100) | round(1) | abs %}
+
+                        {% if diff < 0 %}
+                            <span class="price-down" title="Цена упала!">↓ {{ percent }}%</span>
+                        {% else %}
+                            <span class="price-up" title="Цена выросла">↑ {{ percent }}%</span>
+                        {% endif %}
+                        {% endif %}
+
+                        {% else %}
+                        <span class="no-price">Цена неизвестна</span>
+                        {% endif %}
+                    </div>
+
+                    <div class="card-link">График →</div>
+                </a>
+                <form action="{{ url_for('delete_product_route', pid=p['id']) }}" method="POST" class="delete-form">
+                    <button type="button" class="delete-btn" title="Удалить товар" data-id="{{ p['id'] }}"
+                        data-name="{{ p['name'] }}">
+                        <img src="{{ url_for('static', filename='img/trash.png') }}" alt="Удалить" class="trash-icon">
+                    </button>
+                </form>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="empty-state">
+            <p>Пока нет добавленных товаров.</p>
+            <p>Вставьте ссылку в поле выше, чтобы начать отслеживание.</p>
+        </div>
+        {% endif %}
+    </main>
+
+    <!-- Модальное окно удаления -->
+    <div id="deleteModal" class="modal-overlay">
+        <div class="modal-content">
+            <h3>Удалить товар?</h3>
+            <p id="modalProductName">Вы уверены, что хотите удалить этот товар?</p>
+            <div class="modal-actions">
+                <button type="button" class="btn-cancel" onclick="closeModal()">Отмена</button>
+                <form id="deleteForm" method="POST" style="margin: 0;">
+                    <button type="submit" class="btn-delete">Удалить</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Модальное окно удаления
+        const modal = document.getElementById('deleteModal');
+        const modalProductName = document.getElementById('modalProductName');
+        const deleteForm = document.getElementById('deleteForm');
+
+        document.querySelectorAll('.delete-btn').forEach(button => {
+            button.addEventListener('click', function () {
+                const productId = this.getAttribute('data-id');
+                const productName = this.getAttribute('data-name');
+
+                modalProductName.textContent = `Вы уверены, что хотите удалить "${productName}"?`;
+                deleteForm.action = `/delete/${productId}`;
+
+                modal.classList.add('active');
+            });
+        });
+
+        function closeModal() {
+            modal.classList.remove('active');
+        }
+
+        modal.addEventListener('click', function (e) {
+            if (e.target === modal) {
+                closeModal();
+            }
+        });
+
+        // ЛОГИКА СРАВНЕНИЯ
+        function compareSelected() {
+            const checkboxes = document.querySelectorAll('.compare-item:checked');
+            if (checkboxes.length < 2) {
+                alert('Выберите хотя бы 2 товара для сравнения');
+                return;
+            }
+            const ids = Array.from(checkboxes).map(cb => cb.value).join(',');
+            window.location.href = `/compare?ids=${ids}`;
+        }
+    </script>
+</body>
+</html>

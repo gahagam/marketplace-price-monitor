@@ -1,2 +1,18 @@
-# Auto detect text files and perform LF normalization
-* text=auto
+# Виртуальное окружение
+venv/
+
+# Кэш Python
+__pycache__/
+*.pyc
+
+# Служебные файлы VS Code / Visual Studio
+.vs/
+.vscode/
+
+# База данных (если не хотите делиться данными)
+# prices.db
+
+# Логи
+*.log
+collect_log.txt
+seed_log.txt
