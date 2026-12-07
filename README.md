@@ -80,10 +80,10 @@ PricePulse — это веб-приложение для отслеживани�
 ![График цены](docs/screenshot-chart.png)
 
 ---
-
 ## Структура проекта
 
-pricepulse-vkr/                    
+```text
+pricepulse-vkr/
 │
 ├── marketwatch/                    # Папка с исходным кодом приложения
 │   ├── app.py                      # Главный файл Flask-приложения
@@ -115,7 +115,7 @@ pricepulse-vkr/
 │   ├── .gitignore
 │   └── prices.db
 │
-├── docs/                           # 
+├── docs/                           # Документация
 │   ├── vkr_text.pdf                # Текст ВКР
 │   ├── screenshot-main.png         # Скриншот главной страницы
 │   ├── screenshot-chart.png        # Скриншот графика
@@ -125,6 +125,7 @@ pricepulse-vkr/
 │       └── activity_diagram.png
 │
 └── README.md                       # Главный файл описания
+
 ---
 
 ## UML-диаграммы
