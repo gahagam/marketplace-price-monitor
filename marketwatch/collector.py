@@ -3,7 +3,10 @@ from datetime import date
 from database import add_price, get_products, update_product_name, update_product_image, update_product_rating
 import re
 
-APIFY_TOKEN = "apify_api_ZZ1dgIcfTpnBkrGdt2mffjzFWTemIw3Blmnf"
+import os
+from dotenv import load_dotenv
+load_dotenv()
+APIFY_TOKEN = os.getenv("APIFY_TOKEN")
 
 def extract_wb_id(url):
     match = re.search(r'catalog/(\d+)', url)
